@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Media Storage Platform</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-left">
+      <div class="logo-small">📦</div>
+      <h1>Media Storage</h1>
+    </div>
+    <div class="header-right">
+      <div class="user-info" id="headerUserInfo">
+        <span class="user-name" id="userName">Пользователь</span>
+        <span class="user-email" id="userEmail">email@example.com</span>
+      </div>
+      <button id="btnLogout" class="btn-logout">Выйти</button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <aside class="sidebar">
+      <nav class="nav-menu">
+        <button class="nav-item active" data-tab="files">
+          <span class="nav-icon">📁</span>
+          <span>Мои файлы</span>
+        </button>
+        <button class="nav-item" data-tab="upload">
+          <span class="nav-icon">⬆️</span>
+          <span>Загрузка</span>
+        </button>
+          <button class="nav-item" data-tab="stats">
+            <span class="nav-icon">📊</span>
+            <span>Статистика</span>
+          </button>
+          <button class="nav-item" data-tab="users">
+            <span class="nav-icon">👥</span>
+            <span>Пользователи</span>
+          </button>
+          <button class="nav-item" data-tab="monitoring">
+            <span class="nav-icon">🔧</span>
+            <span>Мониторинг</span>
+          </button>
+      </nav>
+      
+      <div class="sidebar-stats">
+        <div class="stat-item">
+          <span class="stat-label">Файлов</span>
+          <span class="stat-value" id="totalFilesCount">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Размер</span>
+          <span class="stat-value" id="totalFilesSize">0 B</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="content">
+      <section id="tabFiles" class="tab-content active">
+        <div class="content-header">
+          <h2>Мои файлы</h2>
+          <div class="header-actions">
+            <button id="btnRefreshFiles" class="btn-icon" title="Обновить">🔄</button>
+            <select id="filterType" class="filter-select">
+              <option value="">Все типы</option>
+              <option value="image">Изображения</option>
+              <option value="video">Видео</option>
+              <option value="audio">Аудио</option>
+              <option value="document">Документы</option>
+            </select>
+          </div>
+        </div>
+        
+        <div id="filesList" class="files-grid">
+          <div class="empty-state">
+            <div class="empty-icon">📭</div>
+            <p>Нет загруженных файлов</p>
+            <button class="btn-primary" onclick="switchTab('upload')">Загрузить файл</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="tabUpload" class="tab-content">
+        <div class="content-header">
+          <h2>Загрузка файлов</h2>
+        </div>
+        
+        <div class="upload-zone" id="dropZone">
+          <div class="upload-icon">📤</div>
+          <p>Перетащите файлы сюда</p>
+          <p class="upload-hint">или</p>
+          <label class="btn-primary upload-btn">
+            Выбрать файлы
+            <input type="file" id="fileInput" multiple hidden />
+          </label>
+          <p class="upload-limit">Максимальный размер: 50 MB</p>
+        </div>
+        
+        <div id="uploadQueue" class="upload-queue"></div>
+      </section>
+
+      <!-- Stats Tab -->
+      <section id="tabStats" class="tab-content">
+        <div class="content-header">
+          <h2>Статистика</h2>
+          <button id="btnRefreshStats" class="btn-icon" title="Обновить">🔄</button>
+        </div>
+        
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-card-icon">📁</div>
+            <div class="stat-card-content">
+              <span class="stat-card-value" id="statTotalFiles">0</span>
+              <span class="stat-card-label">Всего файлов</span>
+            </div>
+          </div>
+          
+          <div class="stat-card">
+            <div class="stat-card-icon">✅</div>
+            <div class="stat-card-content">
+              <span class="stat-card-value" id="statProcessedFiles">0</span>
+              <span class="stat-card-label">Обработано</span>
+            </div>
+          </div>
+          
+          <div class="stat-card">
+            <div class="stat-card-icon">⏳</div>
+            <div class="stat-card-content">
+              <span class="stat-card-value" id="statPendingFiles">0</span>
+              <span class="stat-card-label">В обработке</span>
+            </div>
+          </div>
+          
+          <div class="stat-card">
+            <div class="stat-card-icon">💾</div>
+            <div class="stat-card-content">
+              <span class="stat-card-value" id="statTotalSize">0 B</span>
+              <span class="stat-card-label">Общий размер</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="stats-details">
+          <div class="stat-section">
+            <h3>Типы файлов</h3>
+            <div id="fileTypesChart" class="chart-container"></div>
+          </div>
+          
+          <div class="stat-section">
+            <h3>Активные пользователи</h3>
+            <div id="usersStats" class="users-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Users Tab -->
+      <section id="tabUsers" class="tab-content">
+        <div class="content-header">
+          <h2>Пользователи из Keycloak</h2>
+          <button id="btnRefreshUsers" class="btn-icon" title="Обновить">🔄</button>
+        </div>
+        
+        <div id="usersList" class="users-table-container">
+          <div class="empty-state">
+            <div class="empty-icon">👥</div>
+            <p>Загрузка пользователей...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Monitoring Tab -->
+      <section id="tabMonitoring" class="tab-content">
+        <div class="content-header">
+          <h2>Мониторинг системы</h2>
+          <button id="btnRefreshHealth" class="btn-icon" title="Обновить">🔄</button>
+        </div>
+        
+        <div class="monitoring-grid">
+          <div class="service-card" id="serviceGateway">
+            <div class="service-status unknown"></div>
+            <div class="service-info">
+              <h4>API Gateway</h4>
+              <span class="service-url">:3000</span>
+            </div>
+          </div>
+          
+          <div class="service-card" id="serviceFileService">
+            <div class="service-status unknown"></div>
+            <div class="service-info">
+              <h4>File Service</h4>
+              <span class="service-url">:3002</span>
+            </div>
+          </div>
+          
+          <div class="service-card" id="serviceKeycloak">
+            <div class="service-status unknown"></div>
+            <div class="service-info">
+              <h4>Keycloak</h4>
+              <span class="service-url">:8080</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="monitoring-actions">
+          <a href="http://localhost:15672" target="_blank" class="btn-secondary" data-k8s-url="http://rabbitmq.example.com">
+            🐰 RabbitMQ Management
+          </a>
+          <a href="http://localhost:9001" target="_blank" class="btn-secondary" data-k8s-url="http://minio.example.com">
+            📦 MinIO Console
+          </a>
+          <a href="http://localhost:8001" target="_blank" class="btn-secondary" data-k8s-url="http://redisinsight.example.com">
+            🔴 Redis Insight
+          </a>
+          <a href="http://localhost:8080" target="_blank" class="btn-secondary" data-k8s-url="http://api.example.com">
+            🗝️ Keycloak
+          </a>
+        </div>
+        
+        <div class="logs-section">
+          <div class="logs-header">
+            <h3>Журнал событий</h3>
+            <button id="btnClearLogs" class="btn-text">Очистить</button>
+          </div>
+          <pre id="logsOutput" class="logs-output"></pre>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <div id="previewModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <button class="modal-close" id="closePreview">×</button>
+      <div class="modal-body" id="previewBody"></div>
+      <div class="modal-footer">
+        <button id="previewDownload" class="btn-primary">Скачать</button>
+        <button id="previewDelete" class="btn-danger">Удалить</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

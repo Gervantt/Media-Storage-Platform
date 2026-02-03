@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Вход - Media Storage Platform</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="auth-screen">
+    <div class="login-container">
+      <div class="login-header">
+        <div class="logo">📦</div>
+        <h1>Media Storage</h1>
+        <p>Распределённая платформа хранения файлов</p>
+      </div>
+      
+      <div class="login-form">
+        <div class="form-group">
+          <label>Имя пользователя</label>
+          <input type="text" id="loginUsername" value="alice" placeholder="Введите имя пользователя" />
+        </div>
+        
+        <div class="form-group">
+          <label>Пароль</label>
+          <input type="password" id="loginPassword" value="alice123" placeholder="Введите пароль" />
+        </div>
+        
+        <button id="btnLogin" class="btn-primary btn-large">Войти</button>
+        
+        <div class="login-divider">
+          <span>или</span>
+        </div>
+        
+        <a href="http://localhost:8080/admin/master/console/" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-large" style="text-align: center;">Регистрация</a>
+      </div>
+      
+      <details class="settings-panel">
+        <summary>⚙️ Настройки подключения</summary>
+        <div class="settings-content">
+          <div class="form-group">
+            <label>API Gateway URL</label>
+            <input type="text" id="gatewayUrl" value="http://localhost:3000" />
+          </div>
+          <div class="form-group">
+            <label>Keycloak URL</label>
+            <input type="text" id="keycloakUrl" value="http://localhost:8080" />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Realm</label>
+              <input type="text" id="keycloakRealm" value="media" />
+            </div>
+            <div class="form-group">
+              <label>Client ID</label>
+              <input type="text" id="keycloakClientId" value="media-api" />
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="auth.js"></script>
+</body>
+</html>
+

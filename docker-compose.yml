@@ -1,0 +1,207 @@
+
+services:
+  # =============================
+  # Keycloak + DB
+  # =============================
+  keycloak-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: kc_db_password
+    volumes:
+      - keycloak_data:/var/lib/postgresql/data
+    networks: [backend]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:21.1.1
+    command: ["start-dev", "--import-realm", "--http-enabled=true"]
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_DB: postgres
+      KC_DB_URL_HOST: keycloak-db
+      KC_DB_URL_DATABASE: keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: kc_db_password
+      KC_PROXY: edge
+      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME_STRICT_HTTPS: "false"
+      KC_HOSTNAME_ADMIN_URL: "http://localhost:8080"
+      KC_HOSTNAME_URL: "http://localhost:8080"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+    depends_on: [keycloak-db]
+    networks: [backend]
+
+  web:
+    image: nginx:alpine
+    ports:
+      - "3005:80"
+    volumes:
+      - ./web:/usr/share/nginx/html:ro
+      - ./web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - api-gateway
+    networks: [backend]
+
+
+  # =============================
+  # App DB
+  # =============================
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: appdb
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: appsecret
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks: [backend]
+
+  # =============================
+  # Redis
+  # =============================
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks: [backend]
+
+  # RedisInsight - веб-интерфейс для Redis
+  redisinsight:
+    image: redislabs/redisinsight:latest
+    ports:
+      - "8001:5540"
+    volumes:
+      - redisinsight_data:/db
+    networks: [backend]
+    depends_on:
+      - redis
+
+  # =============================
+  # RabbitMQ
+  # =============================
+  rabbitmq:
+    image: rabbitmq:3-management
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbit_data:/var/lib/rabbitmq
+    networks: [backend]
+
+  # =============================
+  # MinIO
+  # =============================
+  minio:
+    image: minio/minio:RELEASE.2024-01-16T16-07-38Z
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    networks: [backend]
+
+  # =============================
+  # Microservices
+  # =============================
+  file-service:
+    build: ./file-service
+    env_file: .env
+    environment:
+      FILE_SERVICE_PORT: 3002
+    ports:
+      - "3002:3002"
+    depends_on: [postgres, redis, rabbitmq, minio, keycloak]
+    networks: [backend]
+
+  data-processor:
+    build: ./data-processor
+    env_file: .env
+    environment:
+      PROCESSOR_PORT: 3003
+    ports:
+      - "3003:3003"
+    depends_on: [postgres, rabbitmq, minio]
+    networks: [backend]
+
+  minio-sync:
+    build: ./minio-sync
+    env_file: .env
+    environment:
+      SYNC_INTERVAL_MS: 60000
+    depends_on: [postgres, minio]
+    networks: [backend]
+    restart: unless-stopped
+
+  keycloak-sync:
+    build: ./keycloak-sync
+    env_file: .env
+    environment:
+      SYNC_INTERVAL_MS: 60000
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    depends_on: [postgres, keycloak]
+    networks: [backend]
+    restart: unless-stopped
+
+  api-gateway:
+    build: ./api-gateway
+    env_file: .env
+    environment:
+      GATEWAY_PORT: 3000
+      FILE_SERVICE_URL: http://file-service:3002
+    ports:
+      - "3000:3000"
+    depends_on: [file-service, keycloak, redis]
+    networks: [backend]
+
+  # Seed script runner (use: docker compose --profile seed run --rm seed-db)
+  seed-db:
+    image: node:18-alpine
+    working_dir: /app
+    volumes:
+      - ./scripts:/app
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: appdb
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: appsecret
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: 9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+      MINIO_BUCKET: media-files
+      MINIO_THUMB_BUCKET: thumbnails
+    command: sh -c "npm install && node seed-db.js"
+    depends_on: [postgres, minio]
+    networks: [backend]
+    profiles: [seed]
+
+networks:
+  backend:
+    driver: bridge
+
+volumes:
+  pg_data:
+  keycloak_data:
+  redis_data:
+  redisinsight_data:
+  rabbit_data:
+  minio_data:
